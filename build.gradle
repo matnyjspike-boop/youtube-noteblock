@@ -1,0 +1,64 @@
+plugins {
+    id 'fabric-loom' version '1.9-SNAPSHOT'
+    id 'maven-publish'
+}
+
+version = project.mod_version
+group = project.maven_group
+base { archivesName = project.archives_base_name }
+
+repositories {
+    mavenCentral()
+    maven { url 'https://jitpack.io' }
+}
+
+configurations {
+    shaded
+    implementation.extendsFrom shaded
+}
+
+loom {
+    splitEnvironmentSourceSets()
+    mods {
+        "youtubenoteblock" {
+            sourceSet sourceSets.main
+            sourceSet sourceSets.client
+        }
+    }
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${project.minecraft_version}"
+    mappings loom.officialMojangMappings()
+    modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
+
+    // Библиотеки, которые упаковываются внутрь мода (вместе со всеми их зависимостями)
+    shaded "com.github.TeamNewPipe:NewPipeExtractor:v0.24.8"
+    shaded "io.github.jaredmdobson:concentus:1.0.2"
+}
+
+// То, что уже есть в самом Minecraft, внутрь не кладём
+def skipGroups = ['com.google.code.gson', 'com.google.guava', 'org.slf4j',
+                  'org.apache.commons', 'commons-io', 'org.checkerframework',
+                  'com.google.errorprone', 'com.google.j2objc', 'org.jetbrains']
+
+configurations.shaded.resolvedConfiguration.resolvedArtifacts.each { a ->
+    def id = a.moduleVersion.id
+    if (!skipGroups.contains(id.group)) {
+        dependencies.add('include', "${id.group}:${id.name}:${id.version}")
+    }
+}
+
+processResources {
+    inputs.property "version", project.version
+    filesMatching("fabric.mod.json") { expand "version": project.version }
+}
+
+tasks.withType(JavaCompile).configureEach { it.options.release = 21 }
+
+java {
+    withSourcesJar()
+    sourceCompatibility = JavaVersion.VERSION_21
+    targetCompatibility = JavaVersion.VERSION_21
+}
