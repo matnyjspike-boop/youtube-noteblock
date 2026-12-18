@@ -13,8 +13,11 @@ import net.minecraft.resources.ResourceLocation;
 import io.github.jaredmdobson.concentus.OpusDecoder;
 import io.github.jaredmdobson.concentus.OpusException;
 import org.lwjgl.BufferUtils;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 public final class YtSession {
+    private static final Logger LOG = LoggerFactory.getLogger("YoutubeNoteBlock");
     /** Моно, 48 кГц, 16 бит: стерео OpenAL не позиционирует и не затухает по расстоянию. */
     static final AudioFormat FORMAT = new AudioFormat(48000f, 16, 1, true, false);
     private static final int BYTES_PER_MS = 96;      // 48000 * 2 / 1000
@@ -96,9 +99,11 @@ public final class YtSession {
             Thread.currentThread().interrupt();
         } catch (Throwable t) {
             error = String.valueOf(t.getMessage() != null ? t.getMessage() : t.getClass().getSimpleName());
+            LOG.error("Ошибка потока {}: {}", url, error, t);
             if (!ready) failed = true;
         } finally {
             ended = true;
+            LOG.info("Поток {} завершён, closed={}, error='{}'", id, closed, error);
         }
     }
 
