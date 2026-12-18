@@ -10,8 +10,8 @@ import java.util.regex.Pattern;
 import javax.sound.sampled.AudioFormat;
 import net.minecraft.client.sounds.AudioStream;
 import net.minecraft.resources.ResourceLocation;
-import org.concentus.OpusDecoder;
-import org.concentus.OpusException;
+import io.github.jaredmdobson.concentus.OpusDecoder;
+import io.github.jaredmdobson.concentus.OpusException;
 import org.lwjgl.BufferUtils;
 
 public final class YtSession {
