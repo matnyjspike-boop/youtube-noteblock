@@ -7,11 +7,18 @@ import java.net.URI;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
-/** Скачивает поток кусками по 512 КБ. Конец определяется по Content-Range, а не по размеру куска. */
+/**
+ * Скачивает поток кусками по 512 КБ.
+ * Полный размер берётся из параметра clen в ссылке YouTube (или из Content-Range),
+ * поэтому короткий кусок или код 200 больше не считаются концом файла.
+ */
 final class RangedHttpStream extends InputStream {
     private static final int CHUNK = 512 * 1024;
     private static final int RETRIES = 5;
+    private static final Pattern CLEN = Pattern.compile("[?&]clen=(\\d+)");
 
     private final String url;
     private long pos;
@@ -20,10 +27,17 @@ final class RangedHttpStream extends InputStream {
     private int bp;
     private boolean eof;
 
-    RangedHttpStream(String url) { this.url = url; }
+    RangedHttpStream(String url) {
+        this.url = url;
+        Matcher m = CLEN.matcher(url);
+        if (m.find()) {
+            try { total = Long.parseLong(m.group(1)); } catch (NumberFormatException ignored) {}
+        }
+    }
 
     private void fill() throws IOException {
         if (eof) return;
+        if (total > 0 && pos >= total) { eof = true; return; }
         IOException last = null;
         for (int attempt = 0; attempt < RETRIES; attempt++) {
             try {
@@ -66,21 +80,23 @@ final class RangedHttpStream extends InputStream {
         if (code != 200 && code != 206) throw new IOException("HTTP " + code);
 
         byte[] body = r.body();
-        if (code == 200) {
-            // Сервер проигнорировал Range и отдал файл целиком
-            if (pos != 0) throw new IOException("Сервер не поддерживает Range");
-            total = body.length;
-        } else {
+        if (code == 206) {
             String cr = r.headers().firstValue("Content-Range").orElse(null); // bytes 0-524287/1234567
             if (cr != null && cr.indexOf('/') > 0) {
                 try { total = Long.parseLong(cr.substring(cr.indexOf('/') + 1).trim()); }
                 catch (NumberFormatException ignored) {}
             }
+        } else if (total < 0 && body.length > CHUNK) {
+            // Размер неизвестен, а сервер прислал больше запрошенного: это файл целиком
+            if (pos != 0) throw new IOException("Сервер не поддерживает Range");
+            total = body.length;
         }
         buf = body;
         bp = 0;
         pos += body.length;
-        if (body.length == 0 || (total > 0 && pos >= total)) eof = true;
+        if (body.length == 0) eof = true;
+        else if (total > 0 && pos >= total) eof = true;
+        else if (total < 0 && body.length < CHUNK) eof = true; // размер неизвестен: короткий кусок = конец
     }
 
     @Override public int read() throws IOException {
