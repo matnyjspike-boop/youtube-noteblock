@@ -34,7 +34,7 @@ dependencies {
     modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
 
     // Библиотеки, которые упаковываются внутрь мода (вместе со всеми их зависимостями)
-    shaded "com.github.TeamNewPipe:NewPipeExtractor:v0.24.8"
+    shaded "com.github.TeamNewPipe:NewPipeExtractor:v0.26.5"
     shaded "io.github.jaredmdobson:concentus:1.0.2"
 }
 
