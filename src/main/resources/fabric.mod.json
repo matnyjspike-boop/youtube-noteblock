@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "youtubenoteblock",
+  "version": "${version}",
+  "name": "YouTube Note Block",
+  "description": "Превращает нотный блок в музыкальный плеер с YouTube.",
+  "authors": ["You"],
+  "license": "MIT",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["com.example.jukebox.YoutubeNoteBlock"],
+    "client": ["com.example.jukebox.client.YoutubeNoteBlockClient"]
+  },
+  "mixins": [
+    { "config": "youtubenoteblock.client.mixins.json", "environment": "client" }
+  ],
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "minecraft": "~1.21.1",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}
